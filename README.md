@@ -1,0 +1,49 @@
+# HassMenu
+
+A macOS menu bar app for viewing and controlling Home Assistant entities. It's built to run locally and isn't distributed through the App Store.
+
+## Build and install
+
+Requires macOS 15 or later and Xcode (or the Swift toolchain).
+
+```bash
+./build.sh            # builds build/HassMenu.app
+./build.sh install    # also copies it to ~/Applications and launches it
+```
+
+The app is ad-hoc signed. It has no Dock icon; it lives in the menu bar as a house icon, which shows a slash when an instance can't be reached.
+
+## Setup
+
+1. Click the menu bar icon and choose **Settings…** (⌘,).
+2. **Instances**: click **+** and enter a name, the URL (for example `http://homeassistant.local:8123`) and a long-lived access token. To create a token in Home Assistant, go to your profile, then **Security**, then **Long-lived access tokens**. Click **Test Connection** to check it. You can add as many instances as you like.
+3. **Menu Items**: click **+**:
+   - **Entities…** lists every entity on an instance, with search and a domain filter. You can select several at once.
+   - **Entity by ID** lets you type an entity ID yourself.
+   - **Group Header** starts a group. It holds the entities below it, up to the next divider or group header. Groups can be collapsible and can start collapsed.
+   - **Divider** adds a section line. It also ends the group above it.
+
+   Drag rows to rearrange them, or use the ↑ ↓ buttons. Press Delete or right-click to remove or duplicate a row. Select an entity to change its display name, its icon (any SF Symbol name), its instance, or to make it read-only.
+4. **General**: set the refresh interval and turn on launch at login.
+
+## Controls by domain
+
+| Domain | Control |
+|---|---|
+| light | on/off switch, plus a brightness slider while the light is on |
+| switch, input_boolean, fan, automation, siren, humidifier, remote | on/off switch (fans also get a speed slider) |
+| cover | open / stop / close, plus a position slider if supported |
+| lock | Lock / Unlock |
+| climate | current temperature, target −/+, HVAC mode |
+| media_player | previous / play-pause / next, volume |
+| input_number, number | slider |
+| input_select, select | pop-up menu |
+| scene, script, button, input_button | Activate / Run / Press |
+| vacuum | start / pause / return to base |
+| anything else (sensors, etc.) | formatted state with its unit |
+
+## Notes
+
+- Configuration, including tokens, is stored in `~/Library/Application Support/HassMenu/config.json` with permissions `0600` (only your user can read it).
+- States are fetched with the REST API. The app polls at the configured interval, refreshes when the menu opens, and refreshes after every action.
+- `HASSMENU_PREVIEW=1 build/HassMenu.app/Contents/MacOS/HassMenu` shows the menu panel and Settings as ordinary windows, which helps with debugging.
