@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 
 APP_NAME="HassMenu"
 BUNDLE_ID="local.hassmenu"
-VERSION="1.0"
+VERSION="1.1"
 APP="build/${APP_NAME}.app"
 
 MODE="${1:-}"
