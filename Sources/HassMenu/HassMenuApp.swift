@@ -4,12 +4,16 @@ import SwiftUI
 struct HassMenuApp: App {
     @State private var config: ConfigStore
     @State private var store: EntityStore
+    @State private var sync: SettingsSync
 
     init() {
         let config = ConfigStore()
         let store = EntityStore(config: config, history: HistoryStore())
         _config = State(initialValue: config)
         _store = State(initialValue: store)
+        let sync = SettingsSync(config: config)
+        _sync = State(initialValue: sync)
+        sync.start()
         store.startPolling()
     }
 
@@ -27,6 +31,7 @@ struct HassMenuApp: App {
             SettingsView()
                 .environment(config)
                 .environment(store)
+                .environment(sync)
         }
         .defaultLaunchBehavior(Self.debugPreview ? .presented : .suppressed)
         .defaultSize(width: 860, height: 580)

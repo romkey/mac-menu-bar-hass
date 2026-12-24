@@ -63,6 +63,7 @@ struct InstancesSettingsView: View {
 
 struct InstanceEditor: View {
     @Binding var instance: HAInstance
+    @Environment(ConfigStore.self) private var config
 
     private enum TestStatus: Equatable {
         case idle, testing, success(String), failure(String)
@@ -94,6 +95,11 @@ struct InstanceEditor: View {
                     }
                     .buttonStyle(.borderless)
                     .help(showToken ? "Hide token" : "Show token")
+                }
+                if config.sync.folder != nil, instance.token.isEmpty {
+                    Label("Access tokens aren’t synced. Enter one for this Mac.", systemImage: "key")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
                 }
             } footer: {
                 Text("Create a token in Home Assistant under your profile → Security → Long-lived access tokens.")

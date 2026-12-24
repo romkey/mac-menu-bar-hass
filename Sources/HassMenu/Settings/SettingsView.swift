@@ -84,6 +84,7 @@ struct GeneralSettingsView: View {
                     ForEach(intervals, id: \.0) { Text($0.1).tag($0.0) }
                 }
             }
+            SyncSettingsSection()
             Section("Startup") {
                 Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
