@@ -66,6 +66,7 @@ Turn on **Settings… → General → Sync settings between Macs** on each Mac. 
 
 - Menu items (with groups, icons, duration and notification settings) and instance names and URLs are synced, in a file called `HassMenu Settings.json`.
 - **Access tokens are never written to that file.** Enter one for each instance on each Mac, under **Instances**.
+- Once **Notify when finished** is on for any sensor, Macs that still have HassMenu 1.0 stop syncing until they're updated, because that version would lose the option.
 - Sensor history, the refresh interval and launch at login stay separate on each Mac.
 - If the folder already has different settings, you choose which to keep. After that, changes are picked up within about 15 seconds of the file arriving. If two Macs are edited at about the same time, the latest edit wins.
 - Before synced settings replace others, the old ones are saved in `~/Library/Application Support/HassMenu/Backups` (the latest 10 are kept).

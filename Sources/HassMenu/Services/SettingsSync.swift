@@ -18,12 +18,21 @@ struct SharedContent: Codable, Hashable, Sendable {
 
 /// The file kept in the sync folder.
 struct SharedSettingsFile: Codable, Sendable {
-    static let currentVersion = 1
+    /// The newest version this app understands.
+    static let currentVersion = 2
 
-    var version = SharedSettingsFile.currentVersion
+    var version: Int
     /// When the settings were last edited, in seconds since 1970.
     var modified: TimeInterval
     var content: SharedContent
+
+    init(modified: TimeInterval, content: SharedContent) {
+        // HassMenu 1.0 (version 1) would drop `notifyWhenFinished` when saving. Version 2 makes it ask to be
+        // updated instead, but only once the option is in use, so until then it can keep syncing.
+        version = content.items.contains(where: \.notifyWhenFinished) ? 2 : 1
+        self.modified = modified
+        self.content = content
+    }
 }
 
 /// This Mac's sync settings, stored in its own config file.

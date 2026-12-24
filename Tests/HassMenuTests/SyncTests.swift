@@ -44,6 +44,17 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(decide(a, nil, nil), .push(replacesNewEdits: false))
     }
 
+    func testVersionOneIsKeptUntilNotificationsAreUsed() throws {
+        var entry = item("sensor.dryer")
+        func version() throws -> Int {
+            let file = SharedSettingsFile(modified: 1, content: SharedContent(instances: [], items: [entry]))
+            return try SyncFile.decode(SyncFile.encoder.encode(file)).version
+        }
+        XCTAssertEqual(try version(), 1)
+        entry.notifyWhenFinished = true
+        XCTAssertEqual(try version(), 2, "HassMenu 1.0 must not overwrite the option")
+    }
+
     func testTwoMacsStayInStepAndKeepTheirTokens() async throws {
         let (a, syncA) = mac("a"), (b, syncB) = mac("b")
         a.instances = [HAInstance(name: "Home", url: "http://ha:8123", token: "secret-a")]

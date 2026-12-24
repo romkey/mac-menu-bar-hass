@@ -32,6 +32,35 @@ final class FinishTests: XCTestCase {
         XCTAssertFalse(tracker.update("a", remaining: 0, at: start))
     }
 
+    @MainActor
+    func testNotificationWaitsForPermissionAnswer() async throws {
+        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
+        let (delivered, deliver) = AsyncStream.makeStream(of: String.self)
+        let notifier = FinishNotifier(
+            requestPermission: {
+                for await _ in answers { break }
+                deliver.yield("answered")
+            },
+            deliver: { deliver.yield($0.content.title) })
+        var entry = MenuEntry(kind: .entity, entityID: "sensor.dryer", displayName: "Dryer")
+        entry.showAsDuration = true
+        entry.notifyWhenFinished = true
+        for value in ["60", "0"] {
+            let json = Data(#"{"entity_id":"sensor.dryer","state":"\#(value)"}"#.utf8)
+            let state = try JSONDecoder().decode(HAEntityState.self, from: json)
+            notifier.update(entries: [entry], fetched: [EntityStore.key(nil, entry.entityID): state])
+        }
+        try await Task.sleep(for: .milliseconds(50))
+        answer.yield()
+
+        var events: [String] = []
+        for await event in delivered {
+            events.append(event)
+            if events.count == 2 { break }
+        }
+        XCTAssertEqual(events, ["answered", "Dryer"])
+    }
+
     func testOptionNeedsDurationAndSurvivesCoding() throws {
         var entry = MenuEntry(kind: .entity, entityID: "sensor.dryer")
         entry.notifyWhenFinished = true
