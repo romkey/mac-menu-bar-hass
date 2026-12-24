@@ -42,8 +42,16 @@ The app is ad-hoc signed. It has no Dock icon; it lives in the menu bar as a hou
 | vacuum | start / pause / return to base |
 | anything else (sensors, etc.) | formatted state with its unit |
 
+## Sensor trends, history and durations
+
+- **Trends**: a numeric sensor shows ↑ or ↓ while it has been rising or falling over the last 30 minutes. It shows no arrow when the value is steady or there isn't enough recent data (at least 3 minutes).
+- **History**: click a numeric sensor to show a graph of its last 24, 12, 6, 4 or 1 hours; click again to hide it. Point at the graph to read a value. The app records values itself while it's running. When it starts, wakes, reconnects or gets a new sensor, it fills gaps from Home Assistant's own history. Gaps remain only where Home Assistant has no values either, for example for entities excluded from its recorder.
+- **Durations**: for sensors such as a dryer's remaining time, select the entity in **Settings… → Menu Items** and turn on **Show as a duration (hh:mm)**. Part minutes round up. Negative, unavailable and unknown values show as "Not running". The sensor's unit (seconds, minutes, hours or days) is taken into account; without a unit, seconds are assumed.
+
 ## Notes
 
 - Configuration, including tokens, is stored in `~/Library/Application Support/HassMenu/config.json` with permissions `0600` (only your user can read it).
+- Sensor history is stored next to it in `history.json`. It's saved every 5 minutes and when the app quits, and values older than 24 hours are dropped.
 - States are fetched with the REST API. The app polls at the configured interval, refreshes when the menu opens, and refreshes after every action.
-- `HASSMENU_PREVIEW=1 build/HassMenu.app/Contents/MacOS/HassMenu` shows the menu panel and Settings as ordinary windows, which helps with debugging.
+- `HASSMENU_PREVIEW=1 build/HassMenu.app/Contents/MacOS/HassMenu` shows the menu panel and Settings as ordinary windows, which helps with debugging. Set `HASSMENU_DATA_DIR` to a folder to keep that run's configuration and history separate from your own.
+- `swift test` runs the unit tests.

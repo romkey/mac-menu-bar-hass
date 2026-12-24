@@ -7,7 +7,7 @@ struct HassMenuApp: App {
 
     init() {
         let config = ConfigStore()
-        let store = EntityStore(config: config)
+        let store = EntityStore(config: config, history: HistoryStore())
         _config = State(initialValue: config)
         _store = State(initialValue: store)
         store.startPolling()

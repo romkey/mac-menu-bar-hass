@@ -263,6 +263,12 @@ struct EntityItemEditor: View {
                         .frame(width: 24)
                 }
                 Toggle("Read only (show state without controls)", isOn: $entry.readOnly)
+                if entry.domain == "sensor", state?.deviceClass != "timestamp" {
+                    Toggle(isOn: $entry.showAsDuration) {
+                        Text("Show as a duration (hh:mm)")
+                        Text("Negative or unavailable values show as “Not running”.")
+                    }
+                }
             }
 
             Section("Preview") {

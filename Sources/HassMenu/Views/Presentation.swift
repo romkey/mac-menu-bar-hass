@@ -22,6 +22,34 @@ enum StateFormatter {
         return numberFormatter.string(from: NSNumber(value: d)) ?? String(d)
     }
 
+    static func number(_ d: Double, unit: String?) -> String {
+        guard let unit, !unit.isEmpty else { return number(d) }
+        return unit == "%" ? "\(number(d))%" : "\(number(d)) \(unit)"
+    }
+
+    static func secondsPerUnit(_ unit: String?) -> Double {
+        switch unit?.lowercased() {
+        case "ms": return 0.001
+        case "min", "mins", "minute", "minutes", "m": return 60
+        case "h", "hr", "hrs", "hour", "hours": return 3600
+        case "d", "day", "days": return 86400
+        default: return 1
+        }
+    }
+
+    /// hh:mm. Part minutes round up, so 00:00 only appears when no time is left.
+    static func duration(_ seconds: Double) -> String {
+        guard seconds.isFinite, seconds >= 0, seconds < 1e12 else { return "Not running" }
+        let minutes = Int((seconds / 60 - 1e-6).rounded(.up))
+        return String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    }
+
+    static func display(_ s: HAEntityState, for entry: MenuEntry) -> String {
+        guard entry.showAsDuration, s.domain == "sensor" else { return display(s) }
+        guard let value = s.numericValue else { return "Not running" }
+        return duration(value * secondsPerUnit(s.unit))
+    }
+
     static func parseDate(_ s: String) -> Date? {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -48,12 +76,9 @@ enum StateFormatter {
             if s.deviceClass == "timestamp", let date = parseDate(s.state) {
                 return relativeFormatter.localizedString(for: date, relativeTo: Date())
             }
-            var value = s.state
-            if let d = Double(s.state) { value = number(d) }
-            if let unit = s.attr("unit_of_measurement")?.stringValue, !unit.isEmpty {
-                return unit == "%" ? "\(value)%" : "\(value) \(unit)"
-            }
-            return value
+            if let d = s.numericValue { return number(d, unit: s.unit) }
+            if let unit = s.unit, !unit.isEmpty { return "\(s.state) \(unit)" }
+            return s.state
         case "climate":
             if let t = s.attr("current_temperature")?.doubleValue { return "\(number(t, maxFraction: 1))°" }
             return humanize(s.state)

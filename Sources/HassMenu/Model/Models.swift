@@ -45,6 +45,8 @@ struct MenuEntry: Identifiable, Codable, Hashable, Sendable {
     var instanceID: UUID?
     var entityID = ""
     var readOnly = false
+    /// Show a numeric sensor as hh:mm; negative or missing values mean "not running".
+    var showAsDuration = false
 
     // Shared: display name override for entities, title for groups
     var displayName = ""
@@ -69,6 +71,7 @@ struct MenuEntry: Identifiable, Codable, Hashable, Sendable {
         instanceID = try c.decodeIfPresent(UUID.self, forKey: .instanceID)
         entityID = try c.decodeIfPresent(String.self, forKey: .entityID) ?? ""
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
+        showAsDuration = try c.decodeIfPresent(Bool.self, forKey: .showAsDuration) ?? false
         displayName = try c.decodeIfPresent(String.self, forKey: .displayName) ?? ""
         icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? ""
         collapsible = try c.decodeIfPresent(Bool.self, forKey: .collapsible) ?? true
@@ -112,6 +115,11 @@ struct HAEntityState: Codable, Hashable, Sendable, Identifiable {
     var deviceClass: String? { attributes["device_class"]?.stringValue }
     var supportedFeatures: Int { attributes["supported_features"]?.intValue ?? 0 }
     var isUnavailable: Bool { state == "unavailable" }
+    var unit: String? { attributes["unit_of_measurement"]?.stringValue }
+    /// True for numbers, and for missing values that may have been numbers earlier.
+    var isPossiblyNumeric: Bool { numericValue != nil || isUnavailable || state == "unknown" }
+    /// The state as a finite number, or nil ("unavailable", "nan", text…).
+    var numericValue: Double? { Double(state).flatMap { $0.isFinite ? $0 : nil } }
 
     func attr(_ key: String) -> JSONValue? { attributes[key] }
 }

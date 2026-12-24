@@ -4,42 +4,33 @@ import SwiftUI
 struct EntityRowView: View {
     let entry: MenuEntry
     @Environment(EntityStore.self) private var store
+    @State private var showingHistory = false
+    @State private var hovering = false
 
     var body: some View {
         let state = store.state(for: entry)
         let error = store.error(for: entry)
+        let samples = store.samples(for: entry)
+        let hasHistory = entry.domain == "sensor" && state?.deviceClass != "timestamp"
+            && (state?.numericValue != nil || !samples.isEmpty)
 
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(systemName: Icons.symbol(for: entry, state: state))
-                    .font(.system(size: 14))
-                    .foregroundStyle(Icons.color(domain: entry.domain, state: state))
-                    .frame(width: 20)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title(state))
-                        .lineLimit(1)
-                        .foregroundStyle(state?.isUnavailable == true ? .secondary : .primary)
-                    if let sub = subtitle(state) {
-                        Text(sub)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+            if hasHistory {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) { showingHistory.toggle() }
+                } label: {
+                    mainLine(state, error: error, samples: samples)
+                        .contentShape(Rectangle())
                 }
-
-                Spacer(minLength: 6)
-
-                if let error {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                        .help(error)
+                .buttonStyle(.plain)
+                .accessibilityHint(showingHistory ? "Hides the history graph" : "Shows the history graph")
+                if showingHistory {
+                    HistoryGraphView(entry: entry, state: state, samples: samples)
+                        .padding(.leading, 28)
+                        .padding(.bottom, 4)
                 }
-                if let state {
-                    EntityTrailingControl(entry: entry, state: state)
-                } else if error == nil {
-                    ProgressView().controlSize(.mini)
-                }
+            } else {
+                mainLine(state, error: error, samples: [])
             }
 
             if let state, !entry.readOnly, !state.isUnavailable {
@@ -50,7 +41,51 @@ struct EntityRowView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .help(error ?? entry.entityID)
+        .background {
+            if hasHistory, hovering {
+                RoundedRectangle(cornerRadius: 5).fill(.quaternary.opacity(0.5)).padding(.horizontal, 5)
+            }
+        }
+        .onHover { hovering = $0 }
+        .help(error ?? (hasHistory ? "\(entry.entityID)\nClick to show or hide history" : entry.entityID))
+    }
+
+    private func mainLine(_ state: HAEntityState?, error: String?, samples: [HistorySample]) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: Icons.symbol(for: entry, state: state))
+                .font(.system(size: 14))
+                .foregroundStyle(Icons.color(domain: entry.domain, state: state))
+                .frame(width: 20)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title(state))
+                    .lineLimit(1)
+                    .foregroundStyle(state?.isUnavailable == true && !entry.showAsDuration ? .secondary : .primary)
+                if let sub = subtitle(state) {
+                    Text(sub)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 6)
+
+            if let error {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .help(error)
+            }
+            if !samples.isEmpty {
+                TrendArrow(trend: HistoryMath.trend(samples, now: Date().timeIntervalSince1970,
+                                                    negativeIsGap: entry.showAsDuration))
+            }
+            if let state {
+                EntityTrailingControl(entry: entry, state: state)
+            } else if error == nil {
+                ProgressView().controlSize(.mini)
+            }
+        }
     }
 
     private func title(_ state: HAEntityState?) -> String {
@@ -78,6 +113,27 @@ struct EntityRowView: View {
     }
 }
 
+/// Shows an arrow while a sensor is rising or falling, and nothing while it's steady.
+struct TrendArrow: View {
+    let trend: Trend?
+
+    var body: some View {
+        switch trend {
+        case .rising: arrow("arrow.up", "Trending up")
+        case .falling: arrow("arrow.down", "Trending down")
+        case .steady, nil: EmptyView()
+        }
+    }
+
+    private func arrow(_ symbol: String, _ label: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(label)
+            .help(label)
+    }
+}
+
 // MARK: - Trailing control (right side of the row)
 
 struct EntityTrailingControl: View {
@@ -98,7 +154,7 @@ struct EntityTrailingControl: View {
     }
 
     private var stateText: some View {
-        Text(StateFormatter.display(state))
+        Text(StateFormatter.display(state, for: entry))
             .foregroundStyle(.secondary)
             .monospacedDigit()
             .lineLimit(1)

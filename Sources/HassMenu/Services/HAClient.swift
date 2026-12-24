@@ -54,8 +54,11 @@ struct HAClient: Sendable {
         return URLSession(configuration: config)
     }()
 
-    private func makeRequest(_ path: String, method: String = "GET", body: Data? = nil) -> URLRequest {
-        var request = URLRequest(url: baseURL.appending(path: path))
+    private func makeRequest(_ path: String, query: [URLQueryItem] = [], method: String = "GET",
+                             body: Data? = nil) -> URLRequest {
+        var url = baseURL.appending(path: path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -87,6 +90,43 @@ struct HAClient: Sendable {
     func state(of entityID: String) async throws -> HAEntityState {
         let data = try await send(makeRequest("api/states/\(entityID)"))
         return try JSONDecoder().decode(HAEntityState.self, from: data)
+    }
+
+    /// Recorded state changes since `start`, by entity ID. Entities Home Assistant doesn't record are left out.
+    func history(of entityIDs: [String], since start: Date) async throws -> [String: [HistorySample]] {
+        let data = try await send(makeRequest(
+            "api/history/period/\(start.formatted(.iso8601))",
+            query: [
+                URLQueryItem(name: "filter_entity_id", value: entityIDs.joined(separator: ",")),
+                URLQueryItem(name: "end_time", value: Date().formatted(.iso8601)),
+                URLQueryItem(name: "minimal_response", value: nil),
+                URLQueryItem(name: "no_attributes", value: nil),
+            ]))
+        return try Self.parseHistory(data)
+    }
+
+    static func parseHistory(_ data: Data) throws -> [String: [HistorySample]] {
+        // In a minimal response only the first and last items of each list carry the entity ID.
+        struct Item: Decodable {
+            var entity_id: String?
+            var state: String?
+            var last_changed: String?
+        }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let whole = ISO8601DateFormatter()
+
+        var out: [String: [HistorySample]] = [:]
+        for list in try JSONDecoder().decode([[Item]].self, from: data) {
+            guard let id = list.first?.entity_id else { continue }
+            out[id] = list.compactMap { item in
+                guard let changed = item.last_changed,
+                      let date = fractional.date(from: changed) ?? whole.date(from: changed) else { return nil }
+                let value = item.state.flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil }
+                return HistorySample(time: date.timeIntervalSince1970, value: value)
+            }.sorted { $0.time < $1.time }
+        }
+        return out
     }
 
     /// Calls a service. Returns the states Home Assistant reports as changed.

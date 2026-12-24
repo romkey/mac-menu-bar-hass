@@ -19,10 +19,14 @@ final class EntityStore {
     private(set) var isRefreshing = false
 
     @ObservationIgnored let config: ConfigStore
+    @ObservationIgnored let history: HistoryStore
     @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var backfilling: Set<UUID> = []
+    @ObservationIgnored private var nextBackfill: [UUID: Date] = [:]
 
-    init(config: ConfigStore) {
+    init(config: ConfigStore, history: HistoryStore) {
         self.config = config
+        self.history = history
     }
 
     static func key(_ instanceID: UUID?, _ entityID: String) -> String {
@@ -35,6 +39,10 @@ final class EntityStore {
 
     func error(for entry: MenuEntry) -> String? {
         entityErrors[Self.key(entry.instanceID, entry.entityID)]
+    }
+
+    func samples(for entry: MenuEntry) -> [HistorySample] {
+        history.series[Self.key(entry.instanceID, entry.entityID)] ?? []
     }
 
     // MARK: Polling
@@ -62,6 +70,7 @@ final class EntityStore {
         var newStates: [String: HAEntityState] = [:]
         var newEntityErrors: [String: String] = [:]
         var newInstanceErrors: [UUID: String] = [:]
+        var fetched: [String: HAEntityState] = [:]
         var jobs: [(UUID, HAClient, [String])] = []
 
         for (instanceID, group) in byInstance {
@@ -92,7 +101,10 @@ final class EntityStore {
                     newEntityErrors[key] = err
                 }
             }
-            for (id, s) in r.states { newStates[Self.key(r.instanceID, id)] = s }
+            for (id, s) in r.states {
+                newStates[Self.key(r.instanceID, id)] = s
+                fetched[Self.key(r.instanceID, id)] = s
+            }
             for (id, e) in r.entityErrors { newEntityErrors[Self.key(r.instanceID, id)] = e }
         }
 
@@ -100,6 +112,10 @@ final class EntityStore {
         entityErrors = newEntityErrors
         instanceErrors = newInstanceErrors
         lastUpdated = Date()
+        history.record(fetched)  // not `newStates`, which can hold stale values
+        for (instanceID, client, entityIDs) in jobs {
+            startBackfill(instanceID: instanceID, client: client, entityIDs: entityIDs)
+        }
     }
 
     private nonisolated static func fetch(client: HAClient, instanceID: UUID, entityIDs: [String]) async -> InstanceFetchResult {
@@ -132,6 +148,32 @@ final class EntityStore {
             result.instanceError = error.localizedDescription
         }
         return result
+    }
+
+    // MARK: History
+
+    /// Fetches Home Assistant's history for sensors with gaps. Runs in the background; failures retry after 5 minutes.
+    private func startBackfill(instanceID: UUID, client: HAClient, entityIDs: [String]) {
+        let wanted = entityIDs.filter { history.needsBackfill.contains(Self.key(instanceID, $0)) }
+        guard !wanted.isEmpty, !backfilling.contains(instanceID),
+              Date() >= nextBackfill[instanceID] ?? .distantPast else { return }
+        backfilling.insert(instanceID)
+        Task {
+            defer { backfilling.remove(instanceID) }
+            do {
+                // In batches, to keep the URL a reasonable length.
+                for start in stride(from: 0, to: wanted.count, by: 40) {
+                    let batch = Array(wanted[start..<min(start + 40, wanted.count)])
+                    let now = Date()
+                    let found = try await client.history(of: batch, since: now.addingTimeInterval(-HistoryMath.retention))
+                    let changes = Dictionary(uniqueKeysWithValues: found.map { (Self.key(instanceID, $0.key), $0.value) })
+                    history.backfill(batch.map { Self.key(instanceID, $0) }, with: changes, at: now)
+                }
+            } catch {
+                nextBackfill[instanceID] = Date().addingTimeInterval(300)
+                NSLog("HassMenu: failed to fetch history: \(error.localizedDescription)")
+            }
+        }
     }
 
     private func refreshEntity(_ entry: MenuEntry, clearError: Bool = true) async {

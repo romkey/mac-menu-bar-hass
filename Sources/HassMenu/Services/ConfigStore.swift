@@ -33,7 +33,11 @@ final class ConfigStore {
     @ObservationIgnored private var isLoading = false
     @ObservationIgnored private(set) var loadError: String?
 
-    static let directoryURL: URL = {
+    nonisolated static let directoryURL: URL = {
+        // Debug aid: HASSMENU_DATA_DIR keeps test runs away from the real configuration.
+        if let dir = ProcessInfo.processInfo.environment["HASSMENU_DATA_DIR"], !dir.isEmpty {
+            return URL(filePath: dir, directoryHint: .isDirectory)
+        }
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appending(path: "HassMenu", directoryHint: .isDirectory)
     }()
