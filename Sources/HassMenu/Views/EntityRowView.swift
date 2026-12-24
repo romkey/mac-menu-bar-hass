@@ -17,7 +17,7 @@ struct EntityRowView: View {
         VStack(alignment: .leading, spacing: 4) {
             if hasHistory {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { showingHistory.toggle() }
+                    showingHistory.toggle()
                 } label: {
                     mainLine(state, error: error, samples: samples)
                         .contentShape(Rectangle())

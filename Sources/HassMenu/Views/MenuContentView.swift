@@ -34,6 +34,7 @@ struct MenuContentView: View {
             footer
         }
         .frame(width: 360)
+        .fitsMenuBarPanelHeight()
         .task { await store.refresh() }
     }
 
@@ -70,9 +71,7 @@ struct MenuContentView: View {
                 case .group(let header, let children):
                     let collapsed = header.collapsible && (collapsedOverrides[header.id] ?? header.startCollapsed)
                     GroupHeaderView(entry: header, count: children.count, collapsed: collapsed) {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            collapsedOverrides[header.id] = !collapsed
-                        }
+                        collapsedOverrides[header.id] = !collapsed
                     }
                     if !collapsed {
                         ForEach(children) { EntityRowView(entry: $0) }
