@@ -1,6 +1,14 @@
 # HassMenu
 
+[![CI](https://github.com/romkey/mac-menu-bar-hass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/romkey/mac-menu-bar-hass/actions/workflows/ci.yml)
+[![Lint](https://github.com/romkey/mac-menu-bar-hass/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/romkey/mac-menu-bar-hass/actions/workflows/lint.yml)
+[![Build](https://github.com/romkey/mac-menu-bar-hass/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/romkey/mac-menu-bar-hass/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/romkey/mac-menu-bar-hass)](https://github.com/romkey/mac-menu-bar-hass/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A macOS menu bar app for viewing and controlling Home Assistant entities. It's built to run locally and isn't distributed through the App Store.
+
+Built with AI under human guidance.
 
 ## Build and install
 
@@ -67,4 +75,5 @@ Turn on **Settings… → General → Sync settings between Macs** on each Mac. 
 - Sensor history is stored next to it in `history.json`. It's saved every 5 minutes and when the app quits, and values older than 24 hours are dropped.
 - States are fetched with the REST API. The app polls at the configured interval, refreshes when the menu opens, and refreshes after every action.
 - `HASSMENU_PREVIEW=1 build/HassMenu.app/Contents/MacOS/HassMenu` shows the menu panel and Settings as ordinary windows, which helps with debugging. Set `HASSMENU_DATA_DIR` to a folder to keep that run's configuration and history separate from your own.
-- `swift test` runs the unit tests.
+- `swift test` runs the unit tests, and `./lint.sh` checks the code with `swift format`.
+- Pushing a tag such as `v1.1` builds the app on GitHub and publishes a release with the ad-hoc signed zip. The tag must match `VERSION` in `build.sh`.
