@@ -47,6 +47,8 @@ struct MenuEntry: Identifiable, Codable, Hashable, Sendable {
     var readOnly = false
     /// Show a numeric sensor as hh:mm; negative or missing values mean "not running".
     var showAsDuration = false
+    /// Show a notification when the duration runs out. Applies only with `showAsDuration`.
+    var notifyWhenFinished = false
 
     // Shared: display name override for entities, title for groups
     var displayName = ""
@@ -72,6 +74,7 @@ struct MenuEntry: Identifiable, Codable, Hashable, Sendable {
         entityID = try c.decodeIfPresent(String.self, forKey: .entityID) ?? ""
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
         showAsDuration = try c.decodeIfPresent(Bool.self, forKey: .showAsDuration) ?? false
+        notifyWhenFinished = try c.decodeIfPresent(Bool.self, forKey: .notifyWhenFinished) ?? false
         displayName = try c.decodeIfPresent(String.self, forKey: .displayName) ?? ""
         icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? ""
         collapsible = try c.decodeIfPresent(Bool.self, forKey: .collapsible) ?? true
@@ -80,6 +83,12 @@ struct MenuEntry: Identifiable, Codable, Hashable, Sendable {
 
     var domain: String {
         entityID.split(separator: ".", maxSplits: 1).first.map(String.init) ?? ""
+    }
+}
+
+extension MenuEntry {
+    var notifiesWhenFinished: Bool {
+        kind == .entity && domain == "sensor" && showAsDuration && notifyWhenFinished
     }
 }
 
