@@ -9,9 +9,12 @@ Requires macOS 15 or later and Xcode (or the Swift toolchain).
 ```bash
 ./build.sh            # builds build/HassMenu.app
 ./build.sh install    # also copies it to ~/Applications and launches it
+./build.sh release    # builds for Apple silicon and Intel, and makes build/HassMenu-<version>.zip
 ```
 
-The app is ad-hoc signed. It has no Dock icon; it lives in the menu bar as a house icon, which shows a slash when an instance can't be reached.
+By default the release build is ad-hoc signed, so macOS blocks a downloaded copy the first time it's opened. To allow it, try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. To make a build that opens normally, set `SIGN_IDENTITY` to a Developer ID Application identity and `NOTARY_PROFILE` to a profile saved with `xcrun notarytool store-credentials`.
+
+The app has no Dock icon; it lives in the menu bar as a house icon, which shows a slash when an instance can't be reached.
 
 ## Setup
 
