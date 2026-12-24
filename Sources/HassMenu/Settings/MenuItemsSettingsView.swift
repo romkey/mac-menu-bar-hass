@@ -230,6 +230,7 @@ struct EntityItemEditor: View {
     @Environment(ConfigStore.self) private var config
     @Environment(EntityStore.self) private var store
     @State private var showingPicker = false
+    @State private var notificationsDenied = false
 
     var body: some View {
         let state = store.state(for: entry)
@@ -268,6 +269,18 @@ struct EntityItemEditor: View {
                         Text("Show as a duration (hh:mm)")
                         Text("Negative or unavailable values show as “Not running”.")
                     }
+                    if entry.showAsDuration {
+                        Toggle(isOn: $entry.notifyWhenFinished) {
+                            Text("Notify when finished")
+                            Text("Shows a notification on this Mac when the time runs out.")
+                        }
+                        if entry.notifyWhenFinished, notificationsDenied {
+                            Label("Notifications are off for HassMenu. Turn them on in System Settings → Notifications.",
+                                  systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
                 }
             }
 
@@ -277,6 +290,8 @@ struct EntityItemEditor: View {
             }
         }
         .formStyle(.grouped)
+        // Checked again after each refresh, so it follows changes made in System Settings.
+        .task(id: store.lastUpdated) { notificationsDenied = await FinishNotifier.isDenied() }
         .sheet(isPresented: $showingPicker) {
             EntityPickerView(allowsMultiple: false, initialInstance: entry.instanceID) { instanceID, ids in
                 entry.instanceID = instanceID

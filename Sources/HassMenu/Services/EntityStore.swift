@@ -20,6 +20,7 @@ final class EntityStore {
 
     @ObservationIgnored let config: ConfigStore
     @ObservationIgnored let history: HistoryStore
+    @ObservationIgnored private let notifier = FinishNotifier()
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var backfilling: Set<UUID> = []
     @ObservationIgnored private var nextBackfill: [UUID: Date] = [:]
@@ -112,7 +113,9 @@ final class EntityStore {
         entityErrors = newEntityErrors
         instanceErrors = newInstanceErrors
         lastUpdated = Date()
-        history.record(fetched)  // not `newStates`, which can hold stale values
+        // Not `newStates`, which can hold stale values.
+        history.record(fetched)
+        notifier.update(entries: entries, fetched: fetched)
         for (instanceID, client, entityIDs) in jobs {
             startBackfill(instanceID: instanceID, client: client, entityIDs: entityIDs)
         }

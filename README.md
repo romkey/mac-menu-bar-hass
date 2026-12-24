@@ -58,12 +58,13 @@ The app has no Dock icon; it lives in the menu bar as a house icon, which shows 
 - **Trends**: a numeric sensor shows ↑ or ↓ while it has been rising or falling over the last 30 minutes. It shows no arrow when the value is steady or there isn't enough recent data (at least 3 minutes).
 - **History**: click a numeric sensor to show a graph of its last 24, 12, 6, 4 or 1 hours; click again to hide it. Point at the graph to read a value. The app records values itself while it's running. When it starts, wakes, reconnects or gets a new sensor, it fills gaps from Home Assistant's own history. Gaps remain only where Home Assistant has no values either, for example for entities excluded from its recorder.
 - **Durations**: for sensors such as a dryer's remaining time, select the entity in **Settings… → Menu Items** and turn on **Show as a duration (hh:mm)**. Part minutes round up. Negative, unavailable and unknown values show as "Not running". The sensor's unit (seconds, minutes, hours or days) is taken into account; without a unit, seconds are assumed.
+- **Notifications**: for a sensor shown as a duration, turn on **Notify when finished** to get a notification on this Mac when its time runs out, such as when the laundry is done. macOS asks for permission the first time. A cycle that is stopped early also counts as finished. If the sensor becomes unavailable or unknown partway through, the app waits until the time should have run out, so restarting Home Assistant doesn't cause a false alarm. HassMenu has to be running to notice; if the Mac was asleep, the notification appears after it wakes.
 
 ## Syncing between Macs
 
 Turn on **Settings… → General → Sync settings between Macs** on each Mac. Choose iCloud Drive, or any folder that is synced between them, such as one in Dropbox.
 
-- Menu items (with groups, icons and duration settings) and instance names and URLs are synced, in a file called `HassMenu Settings.json`.
+- Menu items (with groups, icons, duration and notification settings) and instance names and URLs are synced, in a file called `HassMenu Settings.json`.
 - **Access tokens are never written to that file.** Enter one for each instance on each Mac, under **Instances**.
 - Sensor history, the refresh interval and launch at login stay separate on each Mac.
 - If the folder already has different settings, you choose which to keep. After that, changes are picked up within about 15 seconds of the file arriving. If two Macs are edited at about the same time, the latest edit wins.
